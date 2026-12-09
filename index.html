@@ -1215,12 +1215,18 @@ function remembered(){ try{ return localStorage.getItem(PW_KEY); }catch(e){ retu
 function showLogin(msg){
   lockEl.classList.remove('hide');
   lockBody.innerHTML =
-    '<input type="password" id="lpw" placeholder="密碼" autocomplete="current-password">'+
+    '<input type="password" id="lpw" placeholder="請輸入排班表密碼" autocomplete="current-password">'+
     '<label class="rem"><input type="checkbox" id="lrem" checked> 記住這台裝置（下次不用再輸入）</label>'+
-    '<button class="opt sel" id="lgo">解鎖</button>';
+    '<button class="opt sel" id="lgo">解鎖</button>'+
+    '<button class="opt ghost" id="lhint">忘記密碼？看提示</button><p class="note" id="lhintv"></p>';
   lmsg(msg);
   const go = ()=>{ const v = document.getElementById('lpw').value; if(v) unlock(v, document.getElementById('lrem').checked); };
   document.getElementById('lgo').onclick = go;
+  document.getElementById('lhint').onclick = async ()=>{
+    const v = document.getElementById('lhintv'); v.textContent = '讀取中…';
+    try{ const r = await api({action:'hint'}); v.textContent = r.hint ? '💡 提示：'+r.hint : '當初沒有設定提示'; }
+    catch(e){ v.textContent = '連不上網路'; }
+  };
   document.getElementById('lpw').onkeydown = e=>{ if(e.key==='Enter') go(); };
 }
 function lockOut(msg){
@@ -1268,6 +1274,8 @@ function showFirstSetup(pw, remember){
     '<p class="note"><b>第一次使用：設定排班表密碼</b><br>這組密碼會用來加密所有排班與薪資資料。'+
     '<b>忘記密碼就無法打開資料</b>，請記在密碼本裡。</p>'+
     '<input type="password" id="lpw2" placeholder="再輸入一次剛剛的密碼" autocomplete="new-password">'+
+    '<input type="text" id="lhset" maxlength="100" placeholder="密碼提示（選填）">'+
+    '<p class="note">提示<b>不會加密</b>，打開網頁的人都看得到，請只寫自己看得懂的線索，不要寫密碼本身。</p>'+
     '<button class="opt sel" id="lset">確定，用這組密碼</button>'+
     '<button class="opt ghost" id="lback">重新輸入</button>';
   lmsg('');
@@ -1277,7 +1285,7 @@ function showFirstSetup(pw, remember){
     if(pw.length < 6){ lmsg('密碼至少 6 個字'); return; }
     lmsg('設定中…');
     try{
-      const r = await api({action:'init', token:TOKEN});
+      const r = await api({action:'init', token:TOKEN, hint:(document.getElementById('lhset').value||'').trim()});
       if(!r.ok){ lmsg('設定失敗：' + (r.err||'')); return; }
       if(remember) try{ localStorage.setItem(PW_KEY, pw); }catch(e){}
       VER = 0; showImport();
@@ -1336,6 +1344,7 @@ document.getElementById('more').onclick = ()=>{
     '<button class="opt" id="mexp">匯出備份檔<small>全部資料存成一個 .json 檔</small></button>'+
     '<button class="opt" id="mimp">從備份檔還原<small>會用檔案內容取代目前資料</small></button>'+
     '<button class="opt" id="msync">立即同步</button>'+
+    '<button class="opt" id="mhint">設定密碼提示<small>忘記密碼時，登入畫面可以看提示</small></button>'+
     '<button class="opt ghost" id="mlock">鎖定並登出這台裝置</button>');
   sheet.querySelector('#mrep').onclick = ()=>{ closeSheet(); openReport(); };
   sheet.querySelector('#mexp').onclick = ()=>{ closeSheet(); exportBackup(); };
@@ -1344,6 +1353,18 @@ document.getElementById('more').onclick = ()=>{
     applyData(d); closeSheet(); render(); toast('已還原，上傳中…');
   });
   sheet.querySelector('#msync').onclick = ()=>{ closeSheet(); if(dirty) push(); else poll(); };
+  sheet.querySelector('#mhint').onclick = async ()=>{
+    let cur = ''; try{ cur = (await api({action:'hint'})).hint || ''; }catch(e){}
+    openSheet('<h3>密碼提示</h3><p class="sub">提示不會加密，打開網頁的人都看得到，不要寫密碼本身。</p>'+
+      '<input type="text" id="hintin" maxlength="100" style="width:100%;font-size:16px;padding:12px;border:3px solid var(--ink);border-radius:12px;margin-bottom:10px">'+
+      '<button class="opt sel" id="hintok">儲存</button><button class="opt ghost" id="hintno">取消</button>');
+    const inp = sheet.querySelector('#hintin'); inp.value = cur;
+    sheet.querySelector('#hintno').onclick = closeSheet;
+    sheet.querySelector('#hintok').onclick = async ()=>{
+      try{ const r = await api({action:'setHint', token:TOKEN, hint:inp.value.trim()}); closeSheet(); toast(r.ok ? '已儲存提示' : '儲存失敗'); }
+      catch(e){ toast('連不上網路'); }
+    };
+  };
   sheet.querySelector('#mlock').onclick = ()=>{
     closeSheet(); try{ localStorage.removeItem(CACHE_KEY); }catch(e){}
     clearInterval(pollTimer); lockOut('已登出');
