@@ -1,6 +1,6 @@
 {
-  "name": "FULL MOON 排班",
-  "short_name": "排班",
+  "name": "FM排班表",
+  "short_name": "FM排班表",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
