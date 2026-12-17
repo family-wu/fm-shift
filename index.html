@@ -907,7 +907,7 @@ function personRow(p){
     '<div class="two"><label>時薪改了的話，從哪天開始算<input class="t eff" type="date" value="'+iso(new Date())+'"></label></div>'+
     ((p.hist&&p.hist.length>1)?'<p class="hint" style="margin:2px 0 6px">時薪紀錄：'+p.hist.slice().sort((a,b)=>a.from<b.from?-1:1).map(x=>(x.from<'2001'?'起初':x.from)+' $'+x.rate).join(' → ')+'</p>':'')+
     '<div class="two">'+
-      '<label>時段 1<input class="t t1" value="'+esc(p.s[0]?p.s[0].t:'')+'" placeholder="7:30-13:30"></label>'+
+      '<label>時段 1（可空白）<input class="t t1" value="'+esc(p.s[0]?p.s[0].t:'')+'" placeholder="7:30-13:30"></label>'+
       '<label style="flex:0 0 62px">時數<input class="t h1" inputmode="decimal" value="'+(p.s[0]?p.s[0].h:'')+'"></label>'+
     '</div>'+
     '<div class="two">'+
@@ -932,7 +932,7 @@ function bindRow(row){
     const s = [];
     if(g('.t1').value.trim()) s.push({t:g('.t1').value.trim(), h:parseFloat(g('.h1').value)||0});
     if(g('.t2').value.trim()) s.push({t:g('.t2').value.trim(), h:parseFloat(g('.h2').value)||0});
-    p.s = s.length ? s : [{t:'9-12',h:3}];
+    p.s = s;                                   // 兩個時段都可以空白
     save();
   };
   [['.t1','.h1'],['.t2','.h2']].forEach(([tSel,hSel])=>{
