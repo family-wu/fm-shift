@@ -280,6 +280,8 @@
   .sync{position:fixed;top:calc(6px + env(safe-area-inset-top));right:10px;z-index:45;
     font-size:11px;font-weight:800;color:var(--rest);background:rgba(255,255,255,.9);
     padding:3px 8px;border-radius:10px;border:1.5px solid var(--hair)}
+  .upd{position:fixed;top:calc(30px + env(safe-area-inset-top));right:10px;z-index:45;
+    font-size:10px;font-weight:700;color:#9E9E94;background:rgba(255,255,255,.85);padding:1px 6px;border-radius:8px}
   .sync.ok{color:#2E7D32;border-color:#BFE3C2}
   .sync.warn{color:#B26A00;border-color:#F2D29B}
   /* ---------- lock ---------- */
@@ -364,6 +366,7 @@
 </div>
 
 <div class="sync" id="sync">連線中</div>
+<div class="upd" id="upd"></div>
 
 <div class="lock" id="lock">
   <div class="lockin">
@@ -477,7 +480,17 @@ async function api(body){
 
 let READY = false, VER = 0, BASEO = {days:[],roster:[],weeks:{}}, BASEJ = '';
 let dirty = false, pushing = false, pushAgain = false, pushT = null;
-function syncPart(){ return {days:S.days, roster:S.roster, weeks:S.weeks}; }
+function syncPart(){ return {days:S.days, roster:S.roster, weeks:S.weeks, updatedAt:S.updatedAt||null}; }
+function contentJ(o){ return JSON.stringify({days:o.days, roster:o.roster, weeks:o.weeks}); }
+function fmtUpd(t){
+  if(!t) return '';
+  const d = new Date(t), p = n=>(n<10?'0':'')+n;
+  return (d.getMonth()+1)+'/'+d.getDate()+' '+p(d.getHours())+':'+p(d.getMinutes());
+}
+function paintUpd(){
+  const el = document.getElementById('upd'); if(!el) return;
+  el.textContent = S.updatedAt ? '更新 '+fmtUpd(S.updatedAt) : '';
+}
 function setBase(o){ BASEO = JSON.parse(JSON.stringify(o)); BASEJ = JSON.stringify(BASEO); }
 function setStat(t, cls){
   const el = document.getElementById('sync'); if(!el) return;
@@ -500,6 +513,7 @@ function readCache(){ try{ return JSON.parse(localStorage.getItem(CACHE_KEY)||'n
 
 function cloudSave(){
   if(!READY) return;
+  if(contentJ(syncPart()) !== contentJ(BASEO)){ S.updatedAt = new Date().toISOString(); paintUpd(); }   // 內容真的有改才更新時間
   cacheLocal();
   if(JSON.stringify(syncPart()) !== BASEJ){
     dirty = true; setStat('待同步…', 'warn');
@@ -525,6 +539,7 @@ function applyData(o){
   if(o.days && o.days.length) S.days = o.days;
   if(o.roster && o.roster.length) S.roster = o.roster;
   S.weeks = o.weeks || {};
+  S.updatedAt = o.updatedAt || null;
 }
 async function push(){
   if(!READY) return;
@@ -680,6 +695,7 @@ function r1(x){ return Math.round(x*10)/10; }
 
 /* ---------- render ---------- */
 function render(){
+  paintUpd();
   const b = mondayOf(snapToWeek(parse(S.start)));
   document.getElementById('wlabel').firstChild.nodeValue =
     (b.getMonth()+1)+'月 第'+(Math.floor((b.getDate()-1)/7)+1)+'週';
@@ -1123,6 +1139,11 @@ function drawBoard(){
   const wkW = ctx.measureText(wkTxt).width;
   ctx.fillStyle='#A01C22';
   ctx.fillText(rgTxt, PAD+4+wkW, H-28);
+  if(S.updatedAt){
+    ctx.textAlign='right'; ctx.fillStyle='#9E9E94';
+    ctx.font='700 24px '+ZHF;
+    ctx.fillText('更新於 '+fmtUpd(S.updatedAt), W-PAD-4, H-28);
+  }
   return cv;
 }
 
