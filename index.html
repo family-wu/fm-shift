@@ -646,6 +646,7 @@ function hoursFor(p,label){
 }
 function isCustom(p,label){
   if(!label||label===REST||label===HELP) return false;
+  if(!p.s || !p.s.length) return false;      // 沒有固定時段的人（例如 Annie）不標黃底、不畫螢光圈
   return !p.s.some(x=>x.t===label);
 }
 
