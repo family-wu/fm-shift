@@ -67,7 +67,7 @@
   /* ---------- grid ---------- */
   table.board{width:100%;border-collapse:collapse;table-layout:fixed}
   table.board th,table.board td{padding:0;text-align:center}
-  col.nm{width:86px}
+  col.nm{width:72px}
   .dayhead{
     font-size:26px;font-weight:900;line-height:1;
     padding:6px 0 6px !important;border-bottom:3.5px solid var(--ink);
@@ -102,6 +102,13 @@
     font-family:var(--latin);font-weight:700;color:var(--blue);
     font-size:14px;line-height:1.3;letter-spacing:-.04em
   }
+  /* 一週 6～7 天時：字縮小、留邊，不壓到格線 */
+  table.board.dense td.cell .v{font-size:11px;letter-spacing:-.06em;padding:0 2px;display:block}
+  table.board.dense .dayhead span{font-size:22px}
+  table.board.dense .dayhead small{font-size:9.5px;letter-spacing:-.04em}
+  table.board.dense td.name b{font-size:14.5px}
+  table.board.dense td.name i{font-size:9.5px}
+  table.board.dense td.cell.rest .v{font-size:16px}
   @media (max-width:359px){ td.cell .v{font-size:11.5px} td.name i{font-size:10px} td.name b{font-size:14px} }
   td.cell.rest{background:#F4F4EF}
   td.cell.rest .v{color:var(--rest);font-family:var(--zh);font-size:19px;font-weight:800}
@@ -696,6 +703,7 @@ function r1(x){ return Math.round(x*10)/10; }
 /* ---------- render ---------- */
 function render(){
   paintUpd();
+  { const tbl = document.querySelector('table.board'); if(tbl) tbl.classList.toggle('dense', S.days.length >= 6); }
   const b = mondayOf(snapToWeek(parse(S.start)));
   document.getElementById('wlabel').firstChild.nodeValue =
     (b.getMonth()+1)+'月 第'+(Math.floor((b.getDate()-1)/7)+1)+'週';
