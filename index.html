@@ -1277,6 +1277,24 @@ function lockOut(msg){
   showLogin(msg);
 }
 
+/* 記住過的裝置：不顯示密碼頁，直接用手機裡的資料打開，再在背景跟雲端同步 */
+async function fastOpen(pw){
+  lockEl.classList.remove('hide');
+  lockBody.innerHTML = '<p class="note" style="text-align:center">載入中…</p>'; lmsg('');
+  const c = readCache();
+  if(c){
+    try{
+      PW = pw; KEY = null; SALT = null;
+      TOKEN = await sha256hex('fm-shift|' + pw);
+      const o = await decryptObj(c.env);
+      VER = c.v; setBase(o.base); applyData(o.cur);
+      startApp();
+      if(JSON.stringify(syncPart()) !== BASEJ){ dirty = true; push(); } else poll();
+      return;
+    }catch(e){}
+  }
+  unlock(pw, true);
+}
 async function unlock(pw, remember){
   if(!API_URL || API_URL.indexOf('__')===0){ lmsg('還沒填入 Google Apps Script 網址（API_URL）'); return; }
   lmsg('連線中…');
@@ -1496,7 +1514,7 @@ document.getElementById('rclose').onclick = ()=>document.getElementById('report'
     navigator.serviceWorker.register('sw.js').catch(()=>{});
   }
   const pw = remembered();
-  if(pw){ showLogin(''); unlock(pw, true); } else showLogin('');
+  if(pw) fastOpen(pw); else showLogin('');
 })();
 
 </script>
