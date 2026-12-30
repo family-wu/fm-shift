@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>FM工作卡</title>
+<link rel="manifest" href="manifest-daily.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FM工作卡">
+<meta name="theme-color" content="#FFFFFF">
+<script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js"></script>
+<style>
+:root{--blue:#0B4EA2;--yel:#FFE600;--red:#D40000;--g:#f2f2f2}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;background:#fafafa;color:#111;font-size:17px;padding-bottom:110px}
+header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:3px solid #111;padding:10px 14px calc(10px) 14px;display:flex;align-items:center;gap:10px}
+header h1{font-size:20px;margin:0;flex:1}
+header .st{font-size:13px;color:#888}
+main{padding:12px}
+.card{background:#fff;border:2px solid #111;border-radius:12px;padding:12px;margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:18px;display:flex;align-items:center;gap:8px}
+.card h2 .tag{background:var(--yel);padding:2px 8px;border-radius:6px}
+label{display:block;font-size:14px;color:#555;margin:8px 0 4px}
+input,select,textarea{font:inherit;font-size:17px;width:100%;padding:9px 10px;border:1.5px solid #bbb;border-radius:8px;background:#fff}
+textarea{min-height:64px;resize:vertical}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1}
+.row>.s{flex:0 0 auto}
+.chk{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:16px}
+.chk input{width:22px;height:22px;flex:0 0 auto}
+.roster{display:flex;flex-wrap:wrap;gap:6px}
+.roster span{background:var(--g);border-radius:20px;padding:5px 10px;font-size:15px}
+.roster span b{margin-right:4px}
+.btn{font:inherit;font-size:16px;padding:10px 14px;border-radius:10px;border:2px solid #111;background:#fff;font-weight:700}
+.btn.p{background:var(--yel)}
+.btn.b{background:var(--blue);color:#fff;border-color:var(--blue)}
+.btn.sm{font-size:14px;padding:6px 10px}
+.x{border:none;background:none;font-size:22px;color:#c00;flex:0 0 32px}
+.item{display:grid;grid-template-columns:1fr 70px 82px;gap:6px;align-items:center;padding:6px 0;border-bottom:1px dashed #ddd}
+.item .nm{font-size:16px}
+.item .nm small{color:#888}
+.item input,.item select{padding:7px 6px;font-size:16px}
+.hint{font-size:13px;color:#888;margin-top:4px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:3px solid #111;padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;z-index:6}
+.bar .btn{flex:1}
+#prev{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:20;display:none;flex-direction:column}
+#prev.open{display:flex}
+#prev .imgw{flex:1;overflow:auto;padding:12px;text-align:center}
+#prev img{width:100%;max-width:540px;background:#fff}
+#prev .bar{position:static}
+#login{position:fixed;inset:0;background:#fff;z-index:30;display:none;padding:40px 24px}
+#login.open{display:block}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;font-size:15px;opacity:0;transition:.3s;z-index:40;pointer-events:none}
+.toast.on{opacity:1}
+/* ===== 輸出的卡片（1080px 寬）===== */
+#stage{position:absolute;left:-20000px;top:0}
+.fm{width:1080px;background:#fff;font-family:"PingFang TC","Noto Sans TC","Noto Sans CJK TC","Microsoft JhengHei",sans-serif;color:#111}
+.fm .w{padding:44px 40px 40px}
+.fm .h{border-bottom:6px solid #111;padding-bottom:14px}
+.fm .h h1{margin:0;font-size:54px;font-weight:900;white-space:nowrap}
+.fm .h span{display:block;font-size:26px;color:#444;font-weight:700;letter-spacing:2px;margin-bottom:4px}
+.fm .sub{margin:18px 0 22px;background:#FFE600;font-size:40px;font-weight:900;padding:12px 20px;border-radius:12px;text-align:center}
+.fm table{width:100%;border-collapse:collapse;table-layout:fixed}
+.fm th,.fm td{border:3px solid #111;padding:16px 14px;font-size:30px;vertical-align:middle;line-height:1.35}
+.fm th{background:#111;color:#fff;font-size:32px}
+.fm th.pos{color:#FFE600;background:#0B4EA2;font-size:40px}
+.fm td.t{font-weight:900;font-size:34px;white-space:nowrap;text-align:center;background:#f2f2f2;width:150px}
+.fm td b{font-size:33px}
+.fm .bl{color:#0B4EA2}
+.fm .rd{color:#D40000;font-weight:900}
+.fm .big{font-size:1.2em}
+.fm .n{margin-top:22px;border-left:10px solid #111;background:#f2f2f2;padding:18px 22px;font-size:33px;line-height:1.5}
+.fm .n+.n{margin-top:14px}
+.fm .n.blue{border-left-color:#0B4EA2;background:#eef3fb}
+.fm .n.red{border-left-color:#D40000;background:#fdecec}
+.fm .pt{font-size:34px;font-weight:900;color:#0B4EA2;margin-bottom:8px}
+.fm .pi{padding:4px 0;border-bottom:1px dashed #bbb}
+.fm .pn{color:#888;padding-top:6px}
+</style>
+</head>
+<body>
+<header><h1>FM工作卡</h1><span class="st" id="st"></span></header>
+<main>
+  <div class="card">
+    <h2><span class="tag">日期</span></h2>
+    <div class="row">
+      <input type="date" id="date">
+      <button class="btn sm s" id="copyPrev">複製前一天</button>
+    </div>
+    <label class="chk"><input type="checkbox" id="holiday"> 假日（6:50 開火、提早煎豬排、13:00 偷跑收班）</label>
+    <label>今日班表（從 FM排班表 讀取）</label>
+    <div class="roster" id="roster"><span>讀取中…</span></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="tag">6:30 開班</span></h2>
+    <div class="row">
+      <div><label>A</label><select id="openA"></select></div>
+      <div><label>B</label><select id="openB"></select></div>
+    </div>
+    <label class="chk"><input type="checkbox" id="fireNote" checked> 顯示開火提醒（平日／假日自動）</label>
+    <div class="row"><div><label>假日提早煎豬排（盒）</label><input id="pork" placeholder="例：3～4"></div></div>
+    <label>開班紅字提醒（一行一項，例：Rikki 打蛋 240 顆）</label>
+    <textarea id="openNotes"></textarea>
+  </div>
+
+  <div class="card">
+    <h2><span class="tag">7:30 開店・營業崗位</span></h2>
+    <div id="posWrap"></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="tag">時間流程</span></h2>
+    <div class="hint">到班／下班會依班表自動帶入，可改字、可取消勾選。</div>
+    <div id="autoRows"></div>
+    <label>自己加的時間（例：10:00｜刷煎台（B Rikki））</label>
+    <div id="custRows"></div>
+    <button class="btn sm" id="addRow">＋ 加一行</button>
+  </div>
+
+  <div class="card">
+    <h2><span class="tag">打烊收店</span></h2>
+    <div class="row">
+      <div><label>預計時間</label><input id="closeT" placeholder="14:00"></div>
+    </div>
+    <div class="row">
+      <div><label>A</label><select id="closeA"></select></div>
+      <div><label>B</label><select id="closeB"></select></div>
+    </div>
+    <label>協助（例：Annie 協助 / Annie 先帶一遍）</label>
+    <input id="closeHelp">
+    <label>打烊格內加註（一行一項，例：刷煎台（B Rikki））</label>
+    <textarea id="closeNotes"></textarea>
+    <label class="chk"><input type="checkbox" id="sneak"> 13:00～13:30 先偷跑一些收店清單工作</label>
+    <label class="chk"><input type="checkbox" id="finish" checked> 最後一行「收完：最後打烊收班收完」</label>
+  </div>
+
+  <div class="card">
+    <h2><span class="tag">開班備料</span></h2>
+    <div class="hint">數量填 x 代表「今天不用備」；空白的不會出現在圖上。</div>
+    <div id="items"></div>
+    <label>其他備料（一行一項）</label>
+    <textarea id="extraPrep"></textarea>
+  </div>
+
+  <div class="card">
+    <h2><span class="tag">備註</span></h2>
+    <div class="row">
+      <div><label>這週打掃廁所</label><select id="toilet"></select></div>
+    </div>
+    <label>其他備註（一行一項）</label>
+    <textarea id="notes"></textarea>
+    <label class="chk"><input type="checkbox" id="uncertain" checked> 紅色提醒「打烊時間不定」</label>
+  </div>
+</main>
+
+<div class="bar">
+  <button class="btn" id="saveBtn">儲存</button>
+  <button class="btn p" id="previewBtn">預覽圖片</button>
+</div>
+
+<div id="prev">
+  <div class="imgw"><img id="pimg" alt=""></div>
+  <div class="bar">
+    <button class="btn" id="pclose">返回修改</button>
+    <button class="btn p" id="pdl">存圖</button>
+    <button class="btn b" id="pshare">分享到 LINE</button>
+  </div>
+</div>
+
+<div id="login">
+  <h2>FM工作卡</h2>
+  <p>請輸入 <b>FM排班表</b> 的密碼，才能讀取班表。</p>
+  <input type="password" id="lpw" placeholder="FM排班表密碼">
+  <p id="lmsg" style="color:#c00"></p>
+  <button class="btn p" id="lgo" style="width:100%">開始</button>
+  <p class="hint">輸入一次後會記在這支手機。</p>
+</div>
+
+<div id="stage"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const API_URL = 'https://script.google.com/macros/s/AKfycbw6I3opZp72I4syatM0zgh5DFkCeeN8Nm4wL5tYjZhHrJXriPQMlIPxGWhotlorarD1/exec';
+const PW_KEY = 'fm_shift_pw', CARD_KEY = 'fm_daily_cards_v1';
+const REST = '休', WK = '日一二三四五六';
+const ITEMS = [
+  ['egg0','蛋：前日剩','顆'],['egg','打蛋','顆'],['skin0','皮：前日剩',''],['skin','皮：今日準備',''],
+  ['red','紅茶煮','次'],['redw','溫紅茶','杯'],['milk','奶茶煮','次'],['milkw','溫奶茶','杯'],
+  ['soy','豆漿（有糖）',''],['nosoy','無豆（無糖）',''],['corn','玉米','小罐'],['tuna','鮪魚','大罐'],
+  ['cheese','鋪起司','條'],['mozz','乳酪絲','裝盒'],['scal','蔥','裝盒'],['kim','泡菜','裝盒'],
+  ['veg','拌菜','斤'],['chili','炒辣椒','次'],['chilij','辣椒裝罐','罐'],['board','切紙板',''],
+  ['taste','試吃菜',''],['tea','試喝茶（紅／奶）','']
+];
+const $ = id=>document.getElementById(id);
+const esc = s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function toast(t){ const e=$('toast'); e.textContent=t; e.classList.add('on'); setTimeout(()=>e.classList.remove('on'),1800); }
+
+/* ---------- 讀取 FM排班表（與排班表同一套加密） ---------- */
+const _enc=new TextEncoder(), _dec=new TextDecoder();
+const ub = s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function sha256hex(t){ const h=await crypto.subtle.digest('SHA-256',_enc.encode(t)); return Array.from(new Uint8Array(h)).map(b=>b.toString(16).padStart(2,'0')).join(''); }
+async function decryptEnv(pw, env){
+  const base=await crypto.subtle.importKey('raw',_enc.encode(pw),'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:ub(env.s),iterations:200000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:ub(env.i)},key,ub(env.c));
+  return JSON.parse(_dec.decode(pt));
+}
+let SHIFT = null;
+async function loadShift(pw){
+  $('st').textContent='讀取班表…';
+  const token = await sha256hex('fm-shift|'+pw);
+  const r = await (await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({app:'shift',action:'get',token})})).json();
+  if(r.err==='auth') throw new Error('auth');
+  if(!r.ok || !r.blob) throw new Error(r.err||'nodata');
+  SHIFT = await decryptEnv(pw, r.blob);
+  try{ localStorage.setItem(PW_KEY,pw); }catch(e){}
+  $('st').textContent='班表已讀取';
+}
+
+/* ---------- 日期工具 ---------- */
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parseD=s=>{const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d);};
+const mondayOf=d=>{const t=new Date(d); t.setDate(t.getDate()-((t.getDay()+6)%7)); return t;};
+const md=d=>(d.getMonth()+1)+'/'+d.getDate();
+function hm(t){ const m=String(t).trim().match(/^(\d{1,2})(?::(\d{2}))?$/); return m? (+m[1])*60+(m[2]?+m[2]:0) : null; }
+function fmtHM(x){ return Math.floor(x/60)+':'+pad(x%60); }
+function staffOf(dateStr){
+  if(!SHIFT) return [];
+  const d=parseD(dateStr), wk=SHIFT.weeks && SHIFT.weeks[iso(mondayOf(d))]; if(!wk) return [];
+  const out=[];
+  (SHIFT.roster||[]).forEach(p=>{
+    const v = wk[p.id] && wk[p.id][d.getDay()];
+    if(!v || v===REST) return;
+    const parts=String(v).split(/[-–~—]/); const a=hm(parts[0]), b=parts[1]!==undefined?hm(parts[1]):null;
+    out.push({name:p.name, label:v, s:a, e:b});
+  });
+  return out.sort((x,y)=>(x.s??999)-(y.s??999));
+}
+
+/* ---------- 表單資料 ---------- */
+let cards = {}; try{ cards = JSON.parse(localStorage.getItem(CARD_KEY)||'{}'); }catch(e){}
+function blank(){ return {holiday:false,fireNote:true,pork:'',openA:'',openB:'',openNotes:'',
+  pos:[{m:'',x:''},{m:'',x:''},{m:'',x:''}], auto:{}, cust:[], closeT:'14:00', closeA:'',closeB:'',closeHelp:'',closeNotes:'',
+  sneak:false, finish:true, items:{}, extraPrep:'', toilet:'', notes:'', uncertain:true}; }
+let C = blank();
+
+function names(){ const s=staffOf($('date').value).map(x=>x.name); ['Annie','GaGa'].forEach(n=>{ if(!s.includes(n)) s.push(n); }); return s; }
+function allNames(){ const s=(SHIFT&&SHIFT.roster||[]).map(p=>p.name); ['Annie','GaGa'].forEach(n=>{ if(!s.includes(n)) s.push(n); }); return s; }
+function fillSel(el, list, val){ el.innerHTML='<option value="">—</option>'+list.map(n=>'<option'+(n===val?' selected':'')+'>'+esc(n)+'</option>').join(''); if(val && !list.includes(val)) el.insertAdjacentHTML('beforeend','<option selected>'+esc(val)+'</option>'); }
+
+function autoRowList(){
+  const st=staffOf($('date').value); if(!st.length) return [];
+  const open=Math.min(...st.map(x=>x.s??9999)); const lastEnd=Math.max(...st.map(x=>x.e??0));
+  const rows=[];
+  st.forEach(x=>{
+    if(x.s!=null && x.s>open && x.s!==hm('7:30')) rows.push({k:'in:'+x.name, t:fmtHM(x.s), txt:'<b>'+x.name+'</b> 到班'});
+    if(x.e!=null && x.e<lastEnd) rows.push({k:'out:'+x.name, t:fmtHM(x.e), txt:x.name+' 下班'});
+  });
+  return rows.sort((a,b)=>hm(a.t)-hm(b.t));
+}
+function renderForm(){
+  const d=$('date').value; const st=staffOf(d); const nm=names();
+  $('roster').innerHTML = st.length ? st.map(x=>'<span><b>'+esc(x.name)+'</b>'+esc(x.label)+'</span>').join('') : '<span>這天班表沒有排人（或還沒讀到班表）</span>';
+  $('holiday').checked=C.holiday; $('fireNote').checked=C.fireNote; $('pork').value=C.pork; $('openNotes').value=C.openNotes;
+  fillSel($('openA'),nm,C.openA); fillSel($('openB'),nm,C.openB);
+  const PN=['櫃台','中間','煎台'];
+  $('posWrap').innerHTML = PN.map((p,i)=>'<div style="margin-bottom:12px"><div class="row"><div class="s" style="width:48px;font-weight:700">'+p+'</div><div><select data-pm="'+i+'"></select></div></div><textarea data-px="'+i+'" style="min-height:44px;margin-top:6px" placeholder="小字：例 Annie 協助 / Lin 互換（可換行）">'+esc(C.pos[i].x)+'</textarea></div>').join('');
+  document.querySelectorAll('[data-pm]').forEach(el=>fillSel(el,nm,C.pos[+el.dataset.pm].m));
+  const ar=autoRowList();
+  $('autoRows').innerHTML = ar.length? ar.map(r=>{ const o=C.auto[r.k]||{}; const on=o.on!==false; const txt=o.txt!==undefined?o.txt:r.txt.replace(/<\/?b>/g,'');
+    return '<div class="row" style="margin:6px 0"><input type="checkbox" class="s" style="width:22px;height:22px" data-ak="'+esc(r.k)+'"'+(on?' checked':'')+'><input class="s" style="width:74px" value="'+r.t+'" disabled><input data-at="'+esc(r.k)+'" value="'+esc(txt)+'"></div>'; }).join('') : '<div class="hint">（沒有自動帶入的時間）</div>';
+  renderCust();
+  $('closeT').value=C.closeT; fillSel($('closeA'),nm,C.closeA); fillSel($('closeB'),nm,C.closeB);
+  $('closeHelp').value=C.closeHelp; $('closeNotes').value=C.closeNotes; $('sneak').checked=C.sneak; $('finish').checked=C.finish;
+  $('items').innerHTML = ITEMS.map(([k,n,u])=>{ const o=C.items[k]||{}; return '<div class="item"><div class="nm">'+n+(u?' <small>'+u+'</small>':'')+'</div><input data-iq="'+k+'" value="'+esc(o.q||'')+'" placeholder="數量"><select data-ip="'+k+'"></select></div>'; }).join('');
+  document.querySelectorAll('[data-ip]').forEach(el=>fillSel(el,nm,(C.items[el.dataset.ip]||{}).p||''));
+  $('extraPrep').value=C.extraPrep; fillSel($('toilet'),allNames(),C.toilet); $('notes').value=C.notes; $('uncertain').checked=C.uncertain;
+}
+function renderCust(){
+  $('custRows').innerHTML = C.cust.map((r,i)=>'<div class="row" style="margin:6px 0"><input class="s" style="width:84px" data-ct="'+i+'" value="'+esc(r.t)+'" placeholder="10:00"><input data-cx="'+i+'" value="'+esc(r.x)+'" placeholder="內容"><button class="x" data-cd="'+i+'">×</button></div>').join('');
+  document.querySelectorAll('[data-cd]').forEach(b=>b.onclick=()=>{ readForm(); C.cust.splice(+b.dataset.cd,1); renderCust(); });
+}
+function readForm(){
+  C.holiday=$('holiday').checked; C.fireNote=$('fireNote').checked; C.pork=$('pork').value; C.openNotes=$('openNotes').value;
+  C.openA=$('openA').value; C.openB=$('openB').value;
+  document.querySelectorAll('[data-pm]').forEach(el=>C.pos[+el.dataset.pm].m=el.value);
+  document.querySelectorAll('[data-px]').forEach(el=>C.pos[+el.dataset.px].x=el.value);
+  document.querySelectorAll('[data-ak]').forEach(el=>{ const k=el.dataset.ak; C.auto[k]=C.auto[k]||{}; C.auto[k].on=el.checked; });
+  document.querySelectorAll('[data-at]').forEach(el=>{ const k=el.dataset.at; C.auto[k]=C.auto[k]||{}; C.auto[k].txt=el.value; });
+  document.querySelectorAll('[data-ct]').forEach(el=>C.cust[+el.dataset.ct].t=el.value);
+  document.querySelectorAll('[data-cx]').forEach(el=>C.cust[+el.dataset.cx].x=el.value);
+  C.closeT=$('closeT').value; C.closeA=$('closeA').value; C.closeB=$('closeB').value; C.closeHelp=$('closeHelp').value; C.closeNotes=$('closeNotes').value;
+  C.sneak=$('sneak').checked; C.finish=$('finish').checked;
+  document.querySelectorAll('[data-iq]').forEach(el=>{ const k=el.dataset.iq; C.items[k]=C.items[k]||{}; C.items[k].q=el.value.trim(); });
+  document.querySelectorAll('[data-ip]').forEach(el=>{ const k=el.dataset.ip; C.items[k]=C.items[k]||{}; C.items[k].p=el.value; });
+  C.extraPrep=$('extraPrep').value; C.toilet=$('toilet').value; C.notes=$('notes').value; C.uncertain=$('uncertain').checked;
+}
+function save(silent){ readForm(); cards[$('date').value]=JSON.parse(JSON.stringify(C)); try{ localStorage.setItem(CARD_KEY,JSON.stringify(cards)); }catch(e){} if(!silent) toast('已儲存'); }
+function loadDate(){
+  const d=$('date').value;
+  C = cards[d] ? Object.assign(blank(), JSON.parse(JSON.stringify(cards[d]))) : Object.assign(blank(), {holiday:[0,6].includes(parseD(d).getDay())});
+  if(!cards[d]){ const prev=lastCard(d); if(prev && prev.toilet && iso(mondayOf(parseD(prev.date)))===iso(mondayOf(parseD(d)))) C.toilet=prev.toilet; }
+  renderForm();
+}
+function lastCard(d){ const ks=Object.keys(cards).filter(k=>k<d).sort(); if(!ks.length) return null; const k=ks[ks.length-1]; return Object.assign({date:k}, cards[k]); }
+
+/* ---------- 產生圖片 HTML ---------- */
+const lines = t=>String(t||'').split('\n').map(s=>s.trim()).filter(Boolean);
+function buildCard(){
+  readForm();
+  const d=parseD($('date').value), wd=WK[d.getDay()], hol=C.holiday;
+  const title=md(d)+'（'+wd+'）工作崗位與分工合作';
+  const rows=[];
+  // 6:30 開班
+  let o='<span class="rd big">開班（照開班清單）</span><br><span style="font-size:1.25em"><b>A</b> '+esc(C.openA||'　')+'　｜　<b>B</b> '+esc(C.openB||'　')+'</span>';
+  if(C.fireNote) o+='<br><span class="bl">'+(hol?'假日 6:50 開火，7:00～7:10 開始提早煎豬排'+(C.pork?' '+esc(C.pork)+' 盒':''):'平日 7:05 開火，不用提早煎豬排，7:30 營業後再煎一些')+'</span>';
+  lines(C.openNotes).forEach(l=>o+='<br><span class="rd">'+esc(l)+'</span>');
+  rows.push({m:hm('6:30'),t:'<span style="color:#178A3C">6:30<br>開班</span>',c:o});
+  // 7:30 崗位
+  rows.push({m:hm('7:30'),t:'<span style="color:#D40000">7:30<br>開店</span>',c:C.pos.map(p=>'<b>'+esc(p.m||'—')+'</b>'+(p.x?'<br><span class="bl">'+esc(p.x).replace(/\n/g,'<br>')+'</span>':''))});
+  // 自動與自訂
+  autoRowList().forEach(r=>{ const a=C.auto[r.k]||{}; if(a.on===false) return; const txt=a.txt!==undefined?a.txt:r.txt.replace(/<\/?b>/g,'');
+    rows.push({m:hm(r.t),t:r.t,c:boldName(esc(txt))}); });
+  C.cust.forEach(r=>{ if(!r.t && !r.x) return; const m=hm(String(r.t).split(/[～~]/)[0]); rows.push({m:m??1200,t:esc(r.t).replace(/[～~]/,'～<br>'),c:esc(r.x)}); });
+  if(C.sneak) rows.push({m:hm('13:00'),t:'13:00～<br>13:30',c:'可視情況，先偷跑一些<b>打烊收店清單</b>的工作'});
+  // 打烊
+  let cl='<span class="rd big">打烊收店（照收店清單）</span><br><span style="font-size:1.15em"><b>A</b> '+esc(C.closeA||'　')+'　｜　<b>B</b> '+esc(C.closeB||'　')+'</span>';
+  if(C.closeHelp) cl+='　<span class="bl">（'+esc(C.closeHelp)+'）</span>';
+  lines(C.closeNotes).forEach(l=>cl+='<br><b>'+esc(l)+'</b>');
+  const cm=hm(C.closeT)??hm('14:00');
+  rows.push({m:cm+0.1,t:C.closeT?'預計<br>'+esc(C.closeT):'打烊',c:cl});
+  rows.sort((a,b)=>a.m-b.m);
+  if(C.finish) rows.push({m:9999,t:'收完',c:'最後打烊收班收完'});
+  // 表格
+  let h='<div class="fm"><div class="w"><div class="h"><span>FULL MOON</span><h1>'+title+'</h1></div><div class="sub">6:30 開班　｜　7:30 開始營業</div>';
+  h+='<table><tr><th rowspan="2" style="width:150px">時間</th><th colspan="3" style="background:#FFE600;color:#111;font-size:38px">工作崗位與分工</th></tr><tr><th class="pos">櫃台</th><th class="pos">中間</th><th class="pos">煎台</th></tr>';
+  rows.forEach(r=>{ h+='<tr><td class="t">'+r.t+'</td>'+(Array.isArray(r.c)? r.c.map(x=>'<td>'+x+'</td>').join('') : '<td colspan="3">'+r.c+'</td>')+'</tr>'; });
+  h+='</table>';
+  // 備料
+  const pi=[], no=[];
+  ITEMS.forEach(([k,n,u])=>{ const it=C.items[k]||{}; const q=(it.q||'').trim(); if(!q) return;
+    if(/^[xX✗×]$/.test(q)){ no.push(n.replace(/：.*$/,'')); return; }
+    const isNum=/^[\d.+～~\-\s]+$/.test(q);
+    pi.push(esc(n)+' <b>'+esc(q)+(isNum&&u?' '+u:'')+'</b>'+(it.p?'（'+esc(it.p)+'）':'')); });
+  lines(C.extraPrep).forEach(l=>pi.push(esc(l)));
+  if(pi.length||no.length){
+    h+='<div class="n blue"><div class="pt">'+md(d)+'（'+wd+'）開班備料：</div>'+pi.map(x=>'<div class="pi">☐ '+x+'</div>').join('')+(no.length?'<div class="pn">今天不用備：'+[...new Set(no)].join('、')+'</div>':'')+'</div>';
+  } else {
+    h+='<div class="n blue"><b class="bl">開班備料：</b>請看飲料封口機桌上的<b>每日備料表</b></div>';
+  }
+  if(C.toilet){ const m=mondayOf(d), s=new Date(m); s.setDate(s.getDate()+6);
+    h+='<div class="n blue"><b class="bl">備註：</b>這週（'+md(m)+'～'+md(s)+'）打掃廁所是 <b>'+esc(C.toilet)+'</b>，再找時間完成喔～ 🧹</div>'; }
+  lines(C.notes).forEach(l=>h+='<div class="n blue"><b class="bl">備註：</b>'+esc(l)+'</div>');
+  if(C.uncertain) h+='<div class="n red"><b class="rd">※ 打烊時間不定：</b>'+(C.closeT?'預計 '+esc(C.closeT)+' 開始收班，':'')+'隨時視情況都有可能提前打烊收班。</div>';
+  h+='</div></div>';
+  return h;
+}
+function boldName(t){ return t.replace(/^([A-Za-z]+)/,'<b>$1</b>'); }
+function fileName(){ const d=parseD($('date').value); return 'FULL MOON '+String(d.getFullYear()).slice(2)+pad(d.getMonth()+1)+pad(d.getDate())+' 工作崗位與分工合作.png'; }
+let BLOB=null;
+async function render(){
+  save(true);
+  $('stage').innerHTML=buildCard();
+  const el=$('stage').firstChild;
+  await new Promise(r=>setTimeout(r,60));
+  BLOB = await htmlToImage.toBlob(el,{pixelRatio:1,backgroundColor:'#fff',width:1080,height:el.offsetHeight});
+  $('pimg').src=URL.createObjectURL(BLOB);
+  $('prev').classList.add('open');
+}
+
+/* ---------- 事件 ---------- */
+$('date').onchange=()=>loadDate();
+$('copyPrev').onclick=()=>{ const p=lastCard($('date').value); if(!p){ toast('沒有前一天的資料'); return; }
+  const keep={holiday:[0,6].includes(parseD($('date').value).getDay())}; delete p.date; C=Object.assign(blank(),JSON.parse(JSON.stringify(p)),keep); C.auto={}; renderForm(); toast('已複製前一天，記得改數量'); };
+$('addRow').onclick=()=>{ readForm(); C.cust.push({t:'',x:''}); renderCust(); };
+$('saveBtn').onclick=()=>save();
+$('previewBtn').onclick=()=>render().catch(e=>toast('產生圖片失敗：'+e.message));
+$('pclose').onclick=()=>$('prev').classList.remove('open');
+$('pdl').onclick=()=>{ if(!BLOB) return; const a=document.createElement('a'); a.href=URL.createObjectURL(BLOB); a.download=fileName(); document.body.appendChild(a); a.click(); a.remove(); };
+$('pshare').onclick=async()=>{ if(!BLOB) return; const f=new File([BLOB],fileName(),{type:'image/png'});
+  if(navigator.canShare && navigator.canShare({files:[f]})){ try{ await navigator.share({files:[f]}); }catch(e){} } else { $('pdl').click(); toast('這台不支援直接分享，已改成存圖'); } };
+$('lgo').onclick=async()=>{ const pw=$('lpw').value; if(!pw) return; $('lmsg').textContent='連線中…';
+  try{ await loadShift(pw); $('login').classList.remove('open'); loadDate(); }catch(e){ $('lmsg').textContent = e.message==='auth'?'密碼不對':'讀不到班表：'+e.message; } };
+
+(async()=>{
+  const t=new Date(); t.setDate(t.getDate()+1); $('date').value=iso(t);
+  let pw=null; try{ pw=localStorage.getItem(PW_KEY); }catch(e){}
+  if(pw){ try{ await loadShift(pw); }catch(e){ $('st').textContent='班表讀取失敗'; if(e.message==='auth') $('login').classList.add('open'); } }
+  else $('login').classList.add('open');
+  loadDate();
+})();
+</script>
+</body>
+</html>
