@@ -36,6 +36,11 @@ textarea{min-height:64px;resize:vertical}
 .btn.p{background:var(--yel)}
 .btn.b{background:var(--blue);color:#fff;border-color:var(--blue)}
 .btn.sm{font-size:14px;padding:6px 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 2px}
+.chips .lb{font-size:13px;color:#888;width:100%;margin-top:4px}
+.chip{font:inherit;font-size:15px;padding:6px 11px;border-radius:18px;border:1.5px solid #bbb;background:#fff;color:#333}
+.chip.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700}
+.crow{border:1.5px solid #ddd;border-radius:10px;padding:8px;margin:8px 0;background:#fcfcfc}
 .x{border:none;background:none;font-size:22px;color:#c00;flex:0 0 32px}
 .item{display:grid;grid-template-columns:1fr 70px 82px;gap:6px;align-items:center;padding:6px 0;border-bottom:1px dashed #ddd}
 .item .nm{font-size:16px}
@@ -114,9 +119,9 @@ textarea{min-height:64px;resize:vertical}
     <h2><span class="tag">時間流程</span></h2>
     <div class="hint">到班／下班會依班表自動帶入，可改字、可取消勾選。</div>
     <div id="autoRows"></div>
-    <label>自己加的時間（例：10:00｜刷煎台（B Rikki））</label>
+    <label>自己加的時間（點選即可，不用打字）</label>
     <div id="custRows"></div>
-    <button class="btn sm" id="addRow">＋ 加一行</button>
+    <button class="btn" id="addRow" style="width:100%;margin-top:6px">＋ 加一行</button>
   </div>
 
   <div class="card">
@@ -193,6 +198,24 @@ const ITEMS = [
   ['veg','拌菜','斤'],['chili','炒辣椒','次'],['chilij','辣椒裝罐','罐'],['board','切紙板',''],
   ['taste','試吃菜',''],['tea','試喝茶（紅／奶）','']
 ];
+const TIMES=['6:30','6:50','7:00','7:00～7:10','7:30','8:00','8:30','9:00','9:30','10:00','10:30','11:00','11:30','12:00','12:30','13:00','13:00～13:30','13:30','14:00','14:00～14:05','14:30','15:00'];
+const PRESETS=[
+  ['in1','{人} 到班：先拌菜'],
+  ['in2','{人} 到班：先拌菜，拌完菜後接手中間'],
+  ['in3','{人} 到班：先拌菜，如需打蛋，拌完菜再打蛋'],
+  ['swap','{人} 到班 → 煎台互換'],
+  ['out','{人} 下班'],
+  ['hand','{人} 下班 → 交接給下一位'],
+  ['rest','剩下的收店工作由 {人} 接手繼續'],
+  ['grill','刷煎台（B {人}）'],
+  ['trash','垃圾車來，倒垃圾（含回收）{人}'],
+  ['notrash','週日沒有垃圾車：垃圾包好，冰冰箱'],
+  ['check','完成並確認檢查所有收班工作，打卡下班'],
+  ['sneak','可視情況，先偷跑一些打烊收店清單的工作'],
+  ['board','教 {人} 切紙板'],
+  ['free','✏️ 自己輸入…']
+];
+const POSEXT=['可一邊學習','GaGa 指導','Annie 先帶一遍'];
 const $ = id=>document.getElementById(id);
 const esc = s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function toast(t){ const e=$('toast'); e.textContent=t; e.classList.add('on'); setTimeout(()=>e.classList.remove('on'),1800); }
@@ -267,7 +290,17 @@ function renderForm(){
   $('holiday').checked=C.holiday; $('fireNote').checked=C.fireNote; $('pork').value=C.pork; $('openNotes').value=C.openNotes;
   fillSel($('openA'),nm,C.openA); fillSel($('openB'),nm,C.openB);
   const PN=['櫃台','中間','煎台'];
-  $('posWrap').innerHTML = PN.map((p,i)=>'<div style="margin-bottom:12px"><div class="row"><div class="s" style="width:48px;font-weight:700">'+p+'</div><div><select data-pm="'+i+'"></select></div></div><textarea data-px="'+i+'" style="min-height:44px;margin-top:6px" placeholder="小字：例 Annie 協助 / Lin 互換（可換行）">'+esc(C.pos[i].x)+'</textarea></div>').join('');
+  C.pos.forEach(p=>{ p.help=p.help||[]; p.swap=p.swap||[]; p.ext=p.ext||[]; });
+  const chip=(i,f,v)=>'<button class="chip'+(C.pos[i][f].includes(v)?' on':'')+'" data-pc="'+i+'|'+f+'|'+esc(v)+'">'+esc(v)+'</button>';
+  $('posWrap').innerHTML = PN.map((p,i)=>{ const others=nm.filter(n=>n!==C.pos[i].m);
+    return '<div class="crow"><div class="row"><div class="s" style="width:48px;font-weight:700">'+p+'</div><div><select data-pm="'+i+'"></select></div></div>'+
+    '<div class="chips"><span class="lb">協助</span>'+others.map(n=>chip(i,'help',n)).join('')+'</div>'+
+    '<div class="chips"><span class="lb">互換</span>'+others.map(n=>chip(i,'swap',n)).join('')+'</div>'+
+    '<div class="chips"><span class="lb">其他</span>'+POSEXT.map(v=>chip(i,'ext',v)).join('')+'</div>'+
+    (C.pos[i].x?'<input data-px="'+i+'" value="'+esc(C.pos[i].x)+'" style="margin-top:6px">':'<button class="chip" data-pxadd="'+i+'" style="margin-top:6px">✏️ 自己輸入…</button>')+'</div>'; }).join('');
+  document.querySelectorAll('[data-pc]').forEach(b=>b.onclick=()=>{ readForm(); const [i,f,v]=b.dataset.pc.split('|'); const a=C.pos[+i][f]; const k=a.indexOf(v); if(k<0) a.push(v); else a.splice(k,1); renderForm(); });
+  document.querySelectorAll('[data-pxadd]').forEach(b=>b.onclick=()=>{ readForm(); C.pos[+b.dataset.pxadd].x=' '; renderForm(); const el=document.querySelector('[data-px="'+b.dataset.pxadd+'"]'); el.value=''; el.focus(); });
+  document.querySelectorAll('[data-pm]').forEach(el=>el.onchange=()=>{ readForm(); renderForm(); });
   document.querySelectorAll('[data-pm]').forEach(el=>fillSel(el,nm,C.pos[+el.dataset.pm].m));
   const ar=autoRowList();
   $('autoRows').innerHTML = ar.length? ar.map(r=>{ const o=C.auto[r.k]||{}; const on=o.on!==false; const txt=o.txt!==undefined?o.txt:r.txt.replace(/<\/?b>/g,'');
@@ -280,18 +313,28 @@ function renderForm(){
   $('extraPrep').value=C.extraPrep; fillSel($('toilet'),allNames(),C.toilet); $('notes').value=C.notes; $('uncertain').checked=C.uncertain;
 }
 function renderCust(){
-  $('custRows').innerHTML = C.cust.map((r,i)=>'<div class="row" style="margin:6px 0"><input class="s" style="width:84px" data-ct="'+i+'" value="'+esc(r.t)+'" placeholder="10:00"><input data-cx="'+i+'" value="'+esc(r.x)+'" placeholder="內容"><button class="x" data-cd="'+i+'">×</button></div>').join('');
+  const nm=names();
+  $('custRows').innerHTML = C.cust.map((r,i)=>{ if(!r.k) r.k=r.x?'free':'check'; r.p=r.p||[];
+    const pr=PRESETS.find(x=>x[0]===r.k)||PRESETS[PRESETS.length-1];
+    const tl=TIMES.includes(r.t)||!r.t?TIMES:[r.t].concat(TIMES);
+    return '<div class="crow"><div class="row"><select class="s" style="width:120px" data-ct="'+i+'">'+tl.map(t=>'<option'+(t===r.t?' selected':'')+'>'+t+'</option>').join('')+'</select><div></div><button class="x" data-cd="'+i+'">×</button></div>'+
+      '<select data-ck="'+i+'" style="margin-top:6px">'+PRESETS.map(x=>'<option value="'+x[0]+'"'+(x[0]===r.k?' selected':'')+'>'+esc(x[1].replace('{人}','（人）'))+'</option>').join('')+'</select>'+
+      (pr[1].includes('{人}')?'<div class="chips">'+nm.map(n=>'<button class="chip'+(r.p.includes(n)?' on':'')+'" data-cp="'+i+'|'+esc(n)+'">'+esc(n)+'</button>').join('')+'</div>':'')+
+      (r.k==='free'?'<input data-cx="'+i+'" value="'+esc(r.x||'')+'" placeholder="內容" style="margin-top:6px">':'')+'</div>'; }).join('');
+  document.querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>{ readForm(); const [i,n]=b.dataset.cp.split('|'); const a=C.cust[+i].p; const k=a.indexOf(n); if(k<0) a.push(n); else a.splice(k,1); renderCust(); });
+  document.querySelectorAll('[data-ck]').forEach(el=>el.onchange=()=>{ readForm(); renderCust(); });
   document.querySelectorAll('[data-cd]').forEach(b=>b.onclick=()=>{ readForm(); C.cust.splice(+b.dataset.cd,1); renderCust(); });
 }
 function readForm(){
   C.holiday=$('holiday').checked; C.fireNote=$('fireNote').checked; C.pork=$('pork').value; C.openNotes=$('openNotes').value;
   C.openA=$('openA').value; C.openB=$('openB').value;
   document.querySelectorAll('[data-pm]').forEach(el=>C.pos[+el.dataset.pm].m=el.value);
-  document.querySelectorAll('[data-px]').forEach(el=>C.pos[+el.dataset.px].x=el.value);
+  document.querySelectorAll('[data-px]').forEach(el=>C.pos[+el.dataset.px].x=el.value.trim()?el.value:'');
   document.querySelectorAll('[data-ak]').forEach(el=>{ const k=el.dataset.ak; C.auto[k]=C.auto[k]||{}; C.auto[k].on=el.checked; });
   document.querySelectorAll('[data-at]').forEach(el=>{ const k=el.dataset.at; C.auto[k]=C.auto[k]||{}; C.auto[k].txt=el.value; });
   document.querySelectorAll('[data-ct]').forEach(el=>C.cust[+el.dataset.ct].t=el.value);
   document.querySelectorAll('[data-cx]').forEach(el=>C.cust[+el.dataset.cx].x=el.value);
+  document.querySelectorAll('[data-ck]').forEach(el=>C.cust[+el.dataset.ck].k=el.value);
   C.closeT=$('closeT').value; C.closeA=$('closeA').value; C.closeB=$('closeB').value; C.closeHelp=$('closeHelp').value; C.closeNotes=$('closeNotes').value;
   C.sneak=$('sneak').checked; C.finish=$('finish').checked;
   document.querySelectorAll('[data-iq]').forEach(el=>{ const k=el.dataset.iq; C.items[k]=C.items[k]||{}; C.items[k].q=el.value.trim(); });
@@ -320,11 +363,13 @@ function buildCard(){
   lines(C.openNotes).forEach(l=>o+='<br><span class="rd">'+esc(l)+'</span>');
   rows.push({m:hm('6:30'),t:'<span style="color:#178A3C">6:30<br>開班</span>',c:o});
   // 7:30 崗位
-  rows.push({m:hm('7:30'),t:'<span style="color:#D40000">7:30<br>開店</span>',c:C.pos.map(p=>'<b>'+esc(p.m||'—')+'</b>'+(p.x?'<br><span class="bl">'+esc(p.x).replace(/\n/g,'<br>')+'</span>':''))});
+  rows.push({m:hm('7:30'),t:'<span style="color:#D40000">7:30<br>開店</span>',c:C.pos.map(p=>{ const L=[]; if((p.help||[]).length) L.push(p.help.join('、')+' 協助'); if((p.swap||[]).length) L.push(p.swap.join('／')+' 互換'); (p.ext||[]).forEach(v=>L.push(v)); if(p.x) L.push(p.x);
+    return '<b>'+esc(p.m||'—')+'</b>'+(L.length?'<br><span class="bl">'+L.map(esc).join('<br>')+'</span>':''); })});
   // 自動與自訂
   autoRowList().forEach(r=>{ const a=C.auto[r.k]||{}; if(a.on===false) return; const txt=a.txt!==undefined?a.txt:r.txt.replace(/<\/?b>/g,'');
     rows.push({m:hm(r.t),t:r.t,c:boldName(esc(txt))}); });
-  C.cust.forEach(r=>{ if(!r.t && !r.x) return; const m=hm(String(r.t).split(/[～~]/)[0]); rows.push({m:m??1200,t:esc(r.t).replace(/[～~]/,'～<br>'),c:esc(r.x)}); });
+  C.cust.forEach(r=>{ const pr=PRESETS.find(x=>x[0]===r.k); let txt = (!pr||r.k==='free') ? (r.x||'') : pr[1].replace('{人}',(r.p||[]).join('、')).replace(/\s+$/,'');
+    if(!txt) return; const m=hm(String(r.t).split(/[～~]/)[0]); rows.push({m:m??1200,t:esc(r.t).replace(/[～~]/,'～<br>'),c:boldName(esc(txt))}); });
   if(C.sneak) rows.push({m:hm('13:00'),t:'13:00～<br>13:30',c:'可視情況，先偷跑一些<b>打烊收店清單</b>的工作'});
   // 打烊
   let cl='<span class="rd big">打烊收店（照收店清單）</span><br><span style="font-size:1.15em"><b>A</b> '+esc(C.closeA||'　')+'　｜　<b>B</b> '+esc(C.closeB||'　')+'</span>';
@@ -375,7 +420,7 @@ async function render(){
 $('date').onchange=()=>loadDate();
 $('copyPrev').onclick=()=>{ const p=lastCard($('date').value); if(!p){ toast('沒有前一天的資料'); return; }
   const keep={holiday:[0,6].includes(parseD($('date').value).getDay())}; delete p.date; C=Object.assign(blank(),JSON.parse(JSON.stringify(p)),keep); C.auto={}; renderForm(); toast('已複製前一天，記得改數量'); };
-$('addRow').onclick=()=>{ readForm(); C.cust.push({t:'',x:''}); renderCust(); };
+$('addRow').onclick=()=>{ readForm(); C.cust.push({t:'10:00',k:'grill',p:[]}); renderCust(); };
 $('saveBtn').onclick=()=>save();
 $('previewBtn').onclick=()=>render().catch(e=>toast('產生圖片失敗：'+e.message));
 $('pclose').onclick=()=>$('prev').classList.remove('open');
