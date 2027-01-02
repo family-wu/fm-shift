@@ -54,6 +54,17 @@ textarea{min-height:64px;resize:vertical}
 #prev .imgw{flex:1;overflow:auto;padding:12px;text-align:center}
 #prev img{width:100%;max-width:540px;background:#fff}
 #prev .bar{position:static}
+#hist{position:fixed;inset:0;background:#fafafa;z-index:15;display:none;flex-direction:column}
+#hist.open{display:flex}
+#hist .top{background:#fff;border-bottom:3px solid #111;padding:12px 14px;display:flex;align-items:center;gap:10px}
+#hist .top h2{margin:0;font-size:20px;flex:1}
+#hist .list{flex:1;overflow:auto;padding:12px}
+.hm{font-size:15px;color:#888;margin:14px 4px 6px;font-weight:700}
+.hi{display:flex;align-items:center;gap:10px;background:#fff;border:2px solid #111;border-radius:12px;padding:12px;margin-bottom:10px}
+.hi .d{font-size:20px;font-weight:900;width:92px}
+.hi .d small{display:block;font-size:14px;color:#666;font-weight:700}
+.hi .i{flex:1;font-size:14px;color:#444;line-height:1.5}
+.hi .i b{color:#111}
 #login{position:fixed;inset:0;background:#fff;z-index:30;display:none;padding:40px 24px}
 #login.open{display:block}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;font-size:15px;opacity:0;transition:.3s;z-index:40;pointer-events:none}
@@ -85,7 +96,7 @@ textarea{min-height:64px;resize:vertical}
 </style>
 </head>
 <body>
-<header><h1>FM工作卡</h1><span class="st" id="st"></span></header>
+<header><h1>FM工作卡</h1><span class="st" id="st"></span><button class="btn sm" id="histBtn">📋 歷史紀錄</button></header>
 <main>
   <div class="card">
     <h2><span class="tag">日期</span></h2>
@@ -174,6 +185,10 @@ textarea{min-height:64px;resize:vertical}
   </div>
 </div>
 
+<div id="hist">
+  <div class="top"><h2>📋 歷史紀錄</h2><span class="st" id="cst"></span><button class="btn sm" id="hclose">返回</button></div>
+  <div class="list" id="hlist"></div>
+</div>
 <div id="login">
   <h2>FM工作卡</h2>
   <p>請輸入 <b>FM排班表</b> 的密碼，才能讀取班表。</p>
@@ -240,6 +255,53 @@ async function loadShift(pw){
   SHIFT = await decryptEnv(pw, r.blob);
   try{ localStorage.setItem(PW_KEY,pw); }catch(e){}
   $('st').textContent='班表已讀取';
+}
+
+/* ---------- 雲端保存（工作卡，加密後存到 Google 雲端） ---------- */
+let PW=null, CVER=0, CKEY=null, CSALT=null, cloudOK=false, cPushT=null, cPushing=false, cAgain=false;
+const bx = u=>btoa(String.fromCharCode.apply(null, u));
+async function cKey(salt){ const base=await crypto.subtle.importKey('raw',_enc.encode(PW),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:200000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']); }
+async function cEnc(o){ if(!CKEY){ CSALT=crypto.getRandomValues(new Uint8Array(16)); CKEY=await cKey(CSALT); }
+  const iv=crypto.getRandomValues(new Uint8Array(12)); const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},CKEY,_enc.encode(JSON.stringify(o)));
+  return {s:bx(CSALT),i:bx(iv),c:bx(new Uint8Array(ct))}; }
+async function cDec(env){ if(!CKEY || bx(CSALT)!==env.s){ CSALT=ub(env.s); CKEY=await cKey(CSALT); }
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:ub(env.i)},CKEY,ub(env.c)); return JSON.parse(_dec.decode(pt)); }
+async function capi(b){ b.app='daily'; b.token=await sha256hex('fm-daily|'+PW);
+  return (await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b)})).json(); }
+function cstat(t){ const e=$('cst'); if(e) e.textContent=t; }
+function mergeCards(remote){            // 每一天以最後儲存的版本為準
+  let changedLocal=false, needPush=false;
+  Object.keys(remote||{}).forEach(d=>{ const r=remote[d], l=cards[d];
+    if(!l || (r.savedAt||0)>(l.savedAt||0)){ cards[d]=r; changedLocal=true; } });
+  Object.keys(cards).forEach(d=>{ const r=(remote||{})[d], l=cards[d];
+    if(!r || (l.savedAt||0)>(r.savedAt||0)) needPush=true; });
+  try{ localStorage.setItem(CARD_KEY,JSON.stringify(cards)); }catch(e){}
+  return {changedLocal, needPush};
+}
+async function cloudLoad(){
+  if(!PW) return;
+  try{
+    let r=await capi({action:'get'});
+    if(r.err==='noinit'){ const i=await capi({action:'init'}); if(!i.ok) throw new Error(i.err); r=await capi({action:'get'}); }
+    if(!r.ok) throw new Error(r.err||'');
+    CVER=r.v||0; cloudOK=true;
+    const m=mergeCards(r.blob ? (await cDec(r.blob)).cards : {});
+    if(m.changedLocal){ loadDate(); }
+    if(m.needPush) cloudPush();
+    cstat('☁️ 已同步'); $('st').textContent='班表已讀取・☁️ 雲端已同步';
+  }catch(e){ cloudOK=false; cstat('只存在這支手機'); $('st').textContent = e.message==='bad' ? '班表已讀取・雲端保存尚未開通' : '班表已讀取・雲端暫時連不上'; }
+}
+function cloudPush(){ if(!cloudOK) return; clearTimeout(cPushT); cPushT=setTimeout(doPush,800); }
+async function doPush(){
+  if(cPushing){ cAgain=true; return; } cPushing=true;
+  try{
+    const r=await capi({action:'put', base:CVER, blob:await cEnc({cards, at:Date.now()})});
+    if(r.ok){ CVER=r.v; cstat('☁️ 已同步'); }
+    else if(r.err==='conflict'){ CVER=r.v; const m=mergeCards(r.blob?(await cDec(r.blob)).cards:{}); if(m.changedLocal) loadDate(); cAgain=true; }
+    else cstat('同步失敗，稍後再試');
+  }catch(e){ cstat('離線中・先存在手機'); }
+  finally{ cPushing=false; if(cAgain){ cAgain=false; setTimeout(doPush,300); } }
 }
 
 /* ---------- 日期工具 ---------- */
@@ -341,7 +403,7 @@ function readForm(){
   document.querySelectorAll('[data-ip]').forEach(el=>{ const k=el.dataset.ip; C.items[k]=C.items[k]||{}; C.items[k].p=el.value; });
   C.extraPrep=$('extraPrep').value; C.toilet=$('toilet').value; C.notes=$('notes').value; C.uncertain=$('uncertain').checked;
 }
-function save(silent){ readForm(); cards[$('date').value]=JSON.parse(JSON.stringify(C)); try{ localStorage.setItem(CARD_KEY,JSON.stringify(cards)); }catch(e){} if(!silent) toast('已儲存'); }
+function save(silent){ readForm(); C.savedAt=Date.now(); cards[$('date').value]=JSON.parse(JSON.stringify(C)); cloudPush(); try{ localStorage.setItem(CARD_KEY,JSON.stringify(cards)); }catch(e){} if(!silent) toast('已儲存'); }
 function loadDate(){
   const d=$('date').value;
   C = cards[d] ? Object.assign(blank(), JSON.parse(JSON.stringify(cards[d]))) : Object.assign(blank(), {holiday:[0,6].includes(parseD(d).getDay())});
@@ -406,8 +468,8 @@ function buildCard(){
 function boldName(t){ return t.replace(/^([A-Za-z]+)/,'<b>$1</b>'); }
 function fileName(){ const d=parseD($('date').value); return 'FULL MOON '+String(d.getFullYear()).slice(2)+pad(d.getMonth()+1)+pad(d.getDate())+' 工作崗位與分工合作.png'; }
 let BLOB=null;
-async function render(){
-  save(true);
+async function render(view){
+  if(!view) save(true);
   $('stage').innerHTML=buildCard();
   const el=$('stage').firstChild;
   await new Promise(r=>setTimeout(r,60));
@@ -427,15 +489,33 @@ $('pclose').onclick=()=>$('prev').classList.remove('open');
 $('pdl').onclick=()=>{ if(!BLOB) return; const a=document.createElement('a'); a.href=URL.createObjectURL(BLOB); a.download=fileName(); document.body.appendChild(a); a.click(); a.remove(); };
 $('pshare').onclick=async()=>{ if(!BLOB) return; const f=new File([BLOB],fileName(),{type:'image/png'});
   if(navigator.canShare && navigator.canShare({files:[f]})){ try{ await navigator.share({files:[f]}); }catch(e){} } else { $('pdl').click(); toast('這台不支援直接分享，已改成存圖'); } };
+function openHist(){
+  const ks=Object.keys(cards).sort().reverse();
+  let h='', mon='';
+  if(!ks.length) h='<div class="hint" style="padding:20px;text-align:center">還沒有紀錄。做好一天的工作卡按「儲存」或「預覽圖片」就會出現在這裡。</div>';
+  ks.forEach(k=>{ const c=cards[k], d=parseD(k); const m=d.getFullYear()+' 年 '+(d.getMonth()+1)+' 月';
+    if(m!==mon){ h+='<div class="hm">'+m+'</div>'; mon=m; }
+    const pos=(c.pos||[]).map(p=>p.m).filter(Boolean).join('／');
+    h+='<div class="hi"><div class="d">'+md(d)+'<small>（'+WK[d.getDay()]+'）'+(c.holiday?'假日':'')+'</small></div><div class="i">'+
+      '開班 <b>'+esc(c.openA||'—')+'</b>｜<b>'+esc(c.openB||'—')+'</b><br>崗位 '+esc(pos||'—')+'<br>收店 '+esc(c.closeT||'')+' <b>'+esc(c.closeA||'—')+'</b>｜<b>'+esc(c.closeB||'—')+'</b></div>'+
+      '<div style="display:flex;flex-direction:column;gap:6px"><button class="btn sm p" data-hv="'+k+'">看圖</button><button class="btn sm" data-he="'+k+'">修改</button></div></div>'; });
+  $('hlist').innerHTML=h;
+  document.querySelectorAll('[data-he]').forEach(b=>b.onclick=()=>{ $('date').value=b.dataset.he; loadDate(); $('hist').classList.remove('open'); scrollTo(0,0); });
+  document.querySelectorAll('[data-hv]').forEach(b=>b.onclick=async()=>{ $('date').value=b.dataset.hv; loadDate(); await render(true).catch(e=>toast('產生圖片失敗：'+e.message)); });
+  $('hist').classList.add('open');
+}
+$('histBtn').onclick=()=>{ openHist(); cloudLoad().then(()=>{ if($('hist').classList.contains('open')) openHist(); }); };
+$('hclose').onclick=()=>$('hist').classList.remove('open');
 $('lgo').onclick=async()=>{ const pw=$('lpw').value; if(!pw) return; $('lmsg').textContent='連線中…';
-  try{ await loadShift(pw); $('login').classList.remove('open'); loadDate(); }catch(e){ $('lmsg').textContent = e.message==='auth'?'密碼不對':'讀不到班表：'+e.message; } };
+  try{ await loadShift(pw); PW=pw; $('login').classList.remove('open'); loadDate(); cloudLoad(); }catch(e){ $('lmsg').textContent = e.message==='auth'?'密碼不對':'讀不到班表：'+e.message; } };
 
 (async()=>{
   const t=new Date(); t.setDate(t.getDate()+1); $('date').value=iso(t);
   let pw=null; try{ pw=localStorage.getItem(PW_KEY); }catch(e){}
-  if(pw){ try{ await loadShift(pw); }catch(e){ $('st').textContent='班表讀取失敗'; if(e.message==='auth') $('login').classList.add('open'); } }
+  if(pw){ PW=pw; try{ await loadShift(pw); }catch(e){ $('st').textContent='班表讀取失敗'; if(e.message==='auth') $('login').classList.add('open'); } }
   else $('login').classList.add('open');
   loadDate();
+  if(PW) cloudLoad();
 })();
 </script>
 </body>
