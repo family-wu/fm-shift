@@ -1,5 +1,5 @@
-const CACHE = 'fullmoon-close-v1';
-const FILES = ['./','./index.html','./manifest.webmanifest','./icon-180.png','./icon-192.png','./lib/exceljs.min.js','./lib/jspdf.umd.min.js'];
+const CACHE = 'fullmoon-close-v2';
+const FILES = ['./','./index.html','./manifest.webmanifest','./logo-180.png','./logo-192.png','./lib/exceljs.min.js','./lib/jspdf.umd.min.js'];
 self.addEventListener('install', e=>{
   e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()));
 });
