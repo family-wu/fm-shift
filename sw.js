@@ -1,5 +1,5 @@
-const CACHE = 'fullmoon-shift-v2';
-const FILES = ['./','./index.html','./manifest.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png'];
+const CACHE = 'fullmoon-shift-v3';
+const FILES = ['./','./index.html','./manifest.webmanifest','./icon2-180.png','./icon2-192.png','./icon2-512.png','./icon2-512m.png'];
 self.addEventListener('install', e=>{
   e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()));
 });
